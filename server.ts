@@ -73,8 +73,7 @@ const server = Bun.serve<ServerData>({
 
       if (parsed.type === "join") {
         if (ws.data.roomId) return;
-        const { name } = parsed;
-        let room = rooms.values().next().value as Room | undefined;
+        const name = parsed.name; const wanted = typeof parsed.roomId === "string" ? parsed.roomId.trim().toUpperCase() : ""; let room: Room | undefined = wanted ? rooms.get(wanted) : (rooms.values().next().value as Room | undefined); if (wanted && !room) { ws.send(JSON.stringify({ type: "error", text: "Room code not found. Check the code and try again." })); return; }
         if (!room) {
           room = createRoom();
           rooms.set(room.id, room);
@@ -175,5 +174,6 @@ function startGame(room: Room): { ok: true } | { ok: false; reason: string } {
   }
   return { ok: true };
 }
+
 
 

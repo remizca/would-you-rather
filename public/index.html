@@ -43,6 +43,9 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
     <label>Your Name:<br>
       <input type="text" id="name" required autocomplete="off" placeholder="e.g. Juan" maxlength="40">
     </label>
+    <label style="display:block; margin-top:0.5rem;">Room Code <span style="color:#94a3b8; font-size:0.85rem;">(optional, first player creates room):</span><br>
+      <input type="text" id="room-id" autocomplete="off" placeholder="e.g. ABC123" maxlength="6" style="text-transform:uppercase;">
+    </label>
     <button type="submit" id="join-btn">Join Game</button>
   </form>
 
@@ -270,7 +273,8 @@ nameForm.addEventListener("submit", e => {
   e.preventDefault();
   const name = $("name").value.trim();
   if (!name || !socket || socket.readyState !== WebSocket.OPEN) return;
-  socket.send(JSON.stringify({ type: "join", name }));
+  const roomId = $("room-id").value.trim();
+  socket.send(JSON.stringify({ type: "join", name, roomId }));
 });
 
 // Toggle custom question drawers
@@ -325,3 +329,4 @@ connect();
 </script>
 </body>
 </html>
+
