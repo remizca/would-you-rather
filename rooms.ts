@@ -132,6 +132,15 @@ export function setConnected(room: Room, playerId: string, connected: boolean): 
   room.lastActive = Date.now();
 }
 
+export function findPlayerByToken(rooms: Map<string, Room>, token: string): { room: Room; player: Player } | null {
+  for (const [, room] of rooms) {
+    for (const [, p] of room.players) {
+      if (p.token === token) return { room, player: p };
+    }
+  }
+  return null;
+}
+
 export function startGame(room: Room): { ok: true } | { ok: false; reason: string } {
   if (room.phase === "voting") return { ok: false, reason: "Round already running." };
   if (room.phase === "ended") return { ok: false, reason: "Game already finished." };
@@ -209,6 +218,7 @@ export function markStaleRooms(rooms: Map<string, Room>, maxAgeMs: number): stri
   }
   return removed;
 }
+
 
 
 

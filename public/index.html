@@ -152,6 +152,14 @@ fetch("/questions.json")
     ];
   });
 
+// Persist player identity across refreshes
+const storedName = localStorage.getItem("wyrm_name");
+const storedToken = localStorage.getItem("wyrm_token");
+if (storedName) {
+  $("name").value = storedName;
+  $("room-id").value = storedToken || "";
+}
+
 function getRandomQuestion() {
   if (!questionBank.length) {
     return { id: "q1", text: "Would you rather?", optionA: "Option A", optionB: "Option B" };
@@ -164,7 +172,7 @@ function connect() {
   socket = new WebSocket("//" + location.host + "/ws");
 
   socket.onopen = () => {
-    status.textContent = "Connected to game server.";
+    status.textContent = "Connected to game server."; tryRejoin();
   };
 
   socket.onmessage = e => {
@@ -182,6 +190,10 @@ function connect() {
       lobby.style.display = "";
       roomCode.textContent = m.roomId;
       myPlayerId = m.player.id;
+      if (m.player.token) {
+        localStorage.setItem("wyrm_name", m.player.name);
+        localStorage.setItem("wyrm_token", m.player.token);
+      }
       isHost = !!m.isHost;
 
       status.innerHTML = `You joined as <strong>${m.player.name}</strong>` + (isHost ? ` <span class="badge">HOST</span>` : "");
@@ -267,6 +279,14 @@ function connect() {
     status.textContent = "Disconnected. Reconnecting...";
     setTimeout(connect, 2000);
   };
+}
+
+function tryRejoin() {
+  const storedName = localStorage.getItem("wyrm_name");
+  const storedToken = localStorage.getItem("wyrm_token");
+  if (!storedName || !storedToken) return;
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "join", name: storedName, roomId: "", token: storedToken }));
 }
 
 nameForm.addEventListener("submit", e => {

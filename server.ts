@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import { createRoom, joinRoom, leaveRoom, beginRound, closeRound, vote, allAliveVoted, type Choice } from "./rooms";
+import { createRoom, joinRoom, leaveRoom, beginRound, closeRound, vote, allAliveVoted, setConnected, findPlayerByToken, type Choice } from "./rooms";
 import { type Room } from "./rooms";
 import { createGame, alivePlayers, type GameState } from "./game";
 
@@ -73,7 +73,25 @@ const server = Bun.serve<ServerData>({
 
       if (parsed.type === "join") {
         if (ws.data.roomId) return;
-        const name = parsed.name; const wanted = typeof parsed.roomId === "string" ? parsed.roomId.trim().toUpperCase() : ""; let room: Room | undefined = wanted ? rooms.get(wanted) : (rooms.values().next().value as Room | undefined); if (wanted && !room) { ws.send(JSON.stringify({ type: "error", text: "Room code not found. Check the code and try again." })); return; }
+        const name = typeof parsed.name === "string" ? parsed.name : "";
+        // Rejoin path: token proves identity. Allow re-joining even if name taken.
+        const token = typeof parsed.token === "string" ? parsed.token : "";
+        if (token) {
+          const found = findPlayerByToken(rooms, token);
+          if (found) {
+            const { room: r, player: p } = found;
+            setConnected(r, p.id, true);
+            ws.data.roomId = r.id;
+            ws.data.playerId = p.id;
+            sockets.set(p.id, ws);
+            ws.send(JSON.stringify({ type: "joined", roomId: r.id, player: p, isHost: p.id === r.hostPlayerId }));
+            broadcastLobby(r);
+            return;
+          }
+        }
+        const wanted = typeof parsed.roomId === "string" ? parsed.roomId.trim().toUpperCase() : "";
+        let room: Room | undefined = wanted ? rooms.get(wanted) : (rooms.values().next().value as Room | undefined);
+        if (wanted && !room) { ws.send(JSON.stringify({ type: "error", text: "Room code not found. Check the code and try again." })); return; }
         if (!room) {
           room = createRoom();
           rooms.set(room.id, room);
@@ -157,7 +175,7 @@ const server = Bun.serve<ServerData>({
         let room = getRoom(ws.data.roomId);
         sockets.delete(ws.data.playerId);
         if (room) {
-          leaveRoom(room, ws.data.playerId);
+          setConnected(room, ws.data.playerId, false);
           broadcastLobby(room);
         }
       }

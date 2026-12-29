@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from "fs";
+let s = readFileSync("server.ts", "utf8");
+const old = `          leaveRoom(room, ws.data.playerId);
+          broadcastLobby(room);`;
+const new_ = `          setConnected(room, ws.data.playerId, false);
+          broadcastLobby(room);`;
+console.log("replacing leaveRoom with setConnected...");
+let cnt = (s.match(new RegExp(old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length;
+console.log("occurrences of old pattern:", cnt);
+s = s.replace(old, new_);
+writeFileSync("server.ts", s);
+console.log("DONE");
