@@ -120,6 +120,7 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
         <input type="text" id="next-custom-b" placeholder="Option B">
         <button id="next-start-custom-btn" style="margin-top:0.4rem;">Start Custom Round</button>
       </div>
+      <button id="restart-game-btn" style="margin-top:0.8rem; background:#dc2626;">Restart Game (New Players)</button>
     </div>
 
     <div id="non-host-results-msg" style="display:none; text-align:center; color:#94a3b8; font-size:0.9rem;">
@@ -335,6 +336,11 @@ $("next-start-custom-btn").addEventListener("click", () => {
   const optionA = $("next-custom-a").value.trim() || "Option A";
   const optionB = $("next-custom-b").value.trim() || "Option B";
   launchRound({ id: "custom-" + Date.now(), text, optionA, optionB });
+});
+
+$("restart-game-btn").addEventListener("click", () => {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "restart" }));
 });
 
 // Voting

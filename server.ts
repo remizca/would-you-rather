@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import { createRoom, joinRoom, leaveRoom, beginRound, closeRound, vote, allAliveVoted, setConnected, findPlayerByToken, type Choice } from "./rooms";
+import { createRoom, joinRoom, leaveRoom, beginRound, closeRound, vote, allAliveVoted, setConnected, findPlayerByToken, resetGame, type Choice } from "./rooms";
 import { type Room } from "./rooms";
 import { createGame, alivePlayers, type GameState } from "./game";
 
@@ -155,6 +155,30 @@ const server = Bun.serve<ServerData>({
           if (p) votes[choice].push(p.name);
         }
         ws.send(JSON.stringify({ type: "tally", votes }));
+        return;
+      }
+
+      if (parsed.type === "restart") {
+        let room = getRoom(ws.data.roomId);
+        if (!room) return;
+        if (ws.data.playerId !== room.hostPlayerId) {
+          ws.send(JSON.stringify({ type: "error", text: "Only the host can restart." }));
+          return;
+        }
+        const ok = resetGame(room);
+        if (!ok.ok) {
+          ws.send(JSON.stringify({ type: "error", text: ok.reason }));
+          return;
+        }
+        // Mark all players as connected again (they may still be in the lobby)
+        for (const [pid, p] of room.players) {
+          if (p.connected) {
+            const sock = sockets.get(pid);
+            if (sock) sock.data.roomId = room.id;
+          }
+        }
+        broadcastLobby(room);
+        ws.send(JSON.stringify({ type: "restarted" }));
         return;
       }
 

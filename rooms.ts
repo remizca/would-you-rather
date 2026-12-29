@@ -141,6 +141,17 @@ export function findPlayerByToken(rooms: Map<string, Room>, token: string): { ro
   return null;
 }
 
+export function resetGame(room: Room): { ok: true } | { ok: false; reason: string } {
+  if (room.phase !== "ended" && room.phase !== "results") return { ok: false, reason: "Cannot reset while game is in progress." };
+  room.phase = "waiting";
+  room.game = null;
+  room.question = null;
+  room.roundEndsAt = null;
+  room.lastResults = null;
+  room.lastActive = Date.now();
+  return { ok: true };
+}
+
 export function startGame(room: Room): { ok: true } | { ok: false; reason: string } {
   if (room.phase === "voting") return { ok: false, reason: "Round already running." };
   if (room.phase === "ended") return { ok: false, reason: "Game already finished." };
