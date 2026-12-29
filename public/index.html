@@ -1,67 +1,327 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Would You Rather</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;padding:1rem;background:#fafafa;color:#222}
-.card{max-width:28rem;margin:2rem auto;background:#fff;border-radius:8px;padding:1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.1)}
-.status{margin:1rem 0;padding:0.5rem;background:#e0e7ff;border-radius:4px}
-.error{margin:1rem 0;padding:0.5rem;background:#fee2e2;border-radius:4px;color:#b91c1c}
-input,button{padding:0.5rem;margin:0.2rem 0;font-size:1rem}
-button{background:#4f46e5;color:#fff;border:0;border-radius:4px;cursor:pointer}
-button:disabled{background:#c7d2fe}
-ul{list-style:none;margin:0;padding:0}
-li{padding:0.4rem 0;border-bottom:1px solid #eee}
-</style></head>
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 1rem; background: #0f172a; color: #f8fafc; }
+.card { max-width: 32rem; margin: 1.5rem auto; background: #1e293b; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+h1 { margin-top: 0; font-size: 1.75rem; text-align: center; color: #38bdf8; }
+.status { margin: 1rem 0; padding: 0.6rem; background: #334155; border-radius: 6px; font-size: 0.9rem; text-align: center; }
+.badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: bold; background: #f59e0b; color: #000; margin-left: 0.5rem; }
+.error { margin: 1rem 0; padding: 0.6rem; background: #ef444420; border: 1px solid #ef4444; border-radius: 6px; color: #fca5a5; font-size: 0.9rem; }
+input, button, textarea { width: 100%; box-sizing: border-box; padding: 0.75rem; margin: 0.3rem 0; font-size: 1rem; border-radius: 6px; }
+input, textarea { background: #0f172a; border: 1px solid #475569; color: #f8fafc; }
+input:focus, textarea:focus { border-color: #38bdf8; outline: none; }
+button { background: #38bdf8; color: #0f172a; font-weight: bold; border: 0; cursor: pointer; transition: background 0.15s; }
+button:hover { background: #7dd3fc; }
+button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+.btn-secondary { background: #475569; color: #f8fafc; }
+.btn-secondary:hover { background: #64748b; }
+.option { text-align: left; padding: 1rem; margin: 0.6rem 0; background: #334155; border: 2px solid #475569; color: #f8fafc; font-size: 1.1rem; border-radius: 8px; cursor: pointer; white-space: normal; }
+.option:hover:not(:disabled) { border-color: #38bdf8; background: #1e293b; }
+.option.selected { border-color: #38bdf8; background: #0284c720; }
+ul { list-style: none; margin: 0.5rem 0; padding: 0; max-height: 180px; overflow-y: auto; }
+li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border-radius: 4px; display: flex; justify-content: space-between; font-size: 0.95rem; }
+.host-panel { margin-top: 1.25rem; padding: 1rem; background: #0f172a; border: 1px solid #f59e0b40; border-radius: 8px; }
+.host-title { margin: 0 0 0.5rem 0; font-size: 0.95rem; font-weight: bold; color: #f59e0b; display: flex; align-items: center; justify-content: space-between; }
+.custom-inputs { margin-top: 0.5rem; display: none; }
+.custom-inputs.open { display: block; }
+.results-box { background: #0f172a; padding: 1rem; border-radius: 8px; margin: 1rem 0; }
+.result-group { margin-bottom: 0.75rem; }
+.result-group strong { color: #38bdf8; }
+.eliminated { color: #ef4444; font-weight: bold; }
+.winner { color: #10b981; font-size: 1.25rem; font-weight: bold; text-align: center; margin: 1rem 0; }
+</style>
+</head>
 <body>
 <div class="card">
-<h1>Would You Rather</h1>
-<form id="name-form"><label>Choose a name:<br><input type="text" id="name" required autocomplete="off"></label><button type="submit">Join</button></form>
-<div class="status" id="status">Connecting...</div>
-<div class="error" id="error" style="display:none"></div>
-<div id="lobby" style="display:none">
-<p>Room code: <strong id="room-code"></strong></p>
-<p id="count"></p>
-<ul id="players"></ul>
+  <h1>Would You Rather</h1>
+
+  <form id="name-form">
+    <label>Your Name:<br>
+      <input type="text" id="name" required autocomplete="off" placeholder="e.g. Juan" maxlength="40">
+    </label>
+    <button type="submit" id="join-btn">Join Game</button>
+  </form>
+
+  <div class="status" id="status">Connecting...</div>
+  <div class="error" id="error" style="display:none"></div>
+
+  <!-- LOBBY SCREEN -->
+  <div id="lobby" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+      <span>Room: <strong id="room-code" style="color:#38bdf8;"></strong></span>
+      <span id="player-count" style="font-size:0.9rem; color:#94a3b8;"></span>
+    </div>
+
+    <ul id="players"></ul>
+
+    <!-- Host Control Panel in Lobby -->
+    <div id="host-lobby-controls" class="host-panel" style="display:none">
+      <div class="host-title">
+        <span>👑 Host Controls</span>
+        <span style="font-size:0.8rem; font-weight:normal; color:#94a3b8;">Start whenever ready</span>
+      </div>
+      <p style="margin:0 0 0.75rem 0; font-size:0.85rem; color:#cbd5e1;">
+        No need to wait for 50 players. Start anytime!
+      </p>
+
+      <button id="host-start-random-btn" style="margin-bottom:0.4rem;">Start with Random Question</button>
+      <button id="toggle-custom-btn" class="btn-secondary" type="button">Use Custom Question ▾</button>
+
+      <div id="custom-inputs" class="custom-inputs">
+        <input type="text" id="custom-text" placeholder="Question (e.g. Would you rather...)">
+        <input type="text" id="custom-a" placeholder="Option A">
+        <input type="text" id="custom-b" placeholder="Option B">
+        <button id="host-start-custom-btn" style="margin-top:0.4rem;">Start with Custom Question</button>
+      </div>
+    </div>
+
+    <div id="non-host-msg" style="display:none; text-align:center; padding:1rem 0; color:#94a3b8; font-size:0.95rem;">
+      ⏳ Waiting for host to start the round...
+    </div>
+  </div>
+
+  <!-- ROUND SCREEN -->
+  <div id="round" style="display:none">
+    <p id="question-text" style="font-size:1.2rem; font-weight:bold; text-align:center; margin:1rem 0 1.5rem;"></p>
+    <button class="option" data-choice="A"><span id="opt-a"></span></button>
+    <button class="option" data-choice="B"><span id="opt-b"></span></button>
+    <p id="vote-status" style="text-align:center; color:#94a3b8; margin-top:1rem;"></p>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="results" style="display:none">
+    <h2 style="font-size:1.25rem; text-align:center; margin-top:0;">Round Results</h2>
+    <div class="results-box">
+      <div class="result-group">
+        <strong>Option A:</strong> <span id="res-a"></span>
+      </div>
+      <div class="result-group">
+        <strong>Option B:</strong> <span id="res-b"></span>
+      </div>
+      <p id="res-elim" class="eliminated" style="margin:0.5rem 0 0;"></p>
+      <p id="res-winner" class="winner"></p>
+    </div>
+
+    <!-- Host Next Round Panel -->
+    <div id="host-next-panel" class="host-panel" style="display:none">
+      <div class="host-title">👑 Host Next Round</div>
+      <button id="next-random-btn" style="margin-bottom:0.4rem;">Next Round (Random Question)</button>
+      <button id="toggle-next-custom-btn" class="btn-secondary" type="button">Custom Question ▾</button>
+      <div id="next-custom-inputs" class="custom-inputs">
+        <input type="text" id="next-custom-text" placeholder="Question">
+        <input type="text" id="next-custom-a" placeholder="Option A">
+        <input type="text" id="next-custom-b" placeholder="Option B">
+        <button id="next-start-custom-btn" style="margin-top:0.4rem;">Start Custom Round</button>
+      </div>
+    </div>
+
+    <div id="non-host-results-msg" style="display:none; text-align:center; color:#94a3b8; font-size:0.9rem;">
+      Waiting for host to begin next round...
+    </div>
+  </div>
 </div>
-</div>
+
 <script>
-const nameForm=document.getElementById("name-form");
-const status=document.getElementById("status");
-const errorBox=document.getElementById("error");
-const lobby=document.getElementById("lobby");
-const roomCode=document.getElementById("room-code");
-const count=document.getElementById("count");
-const players=document.getElementById("players");
-let socket=null;
-function connect(){
-  socket=new WebSocket("//"+location.host+"/ws");
-  socket.onopen=()=>{status.textContent="Connected to server.";};
-  socket.onmessage=e=>{
-    const m=JSON.parse(e.data);
-    if(m.type==="error"){errorBox.style.display="";errorBox.textContent=m.text;return;}
-    if(m.type==="joined"){
-      nameForm.style.display="none";
-      errorBox.style.display="none";
-      lobby.style.display="";
-      roomCode.textContent=m.roomId;
-      status.textContent="You joined as "+m.player.name+".";
+const $ = id => document.getElementById(id);
+const nameForm = $("name-form"), status = $("status"), errorBox = $("error"), lobby = $("lobby");
+const roomCode = $("room-code"), countEl = $("player-count"), playersList = $("players");
+const hostLobbyControls = $("host-lobby-controls"), nonHostMsg = $("non-host-msg");
+const hostNextPanel = $("host-next-panel"), nonHostResultsMsg = $("non-host-results-msg");
+const roundEl = $("round"), qText = $("question-text"), optA = $("opt-a"), optB = $("opt-b"), voteStatus = $("vote-status");
+const resultsEl = $("results"), resA = $("res-a"), resB = $("res-b"), resElim = $("res-elim"), resWinner = $("res-winner");
+
+let socket = null;
+let isHost = false;
+let myPlayerId = null;
+let questionBank = [];
+
+// Load question bank from server
+fetch("/questions.json")
+  .then(res => res.json())
+  .then(data => { questionBank = data; })
+  .catch(() => {
+    questionBank = [
+      { id: "fallback", text: "Sinigang o Adobo?", optionA: "Sinigang", optionB: "Adobo" }
+    ];
+  });
+
+function getRandomQuestion() {
+  if (!questionBank.length) {
+    return { id: "q1", text: "Would you rather?", optionA: "Option A", optionB: "Option B" };
+  }
+  const idx = Math.floor(Math.random() * questionBank.length);
+  return questionBank[idx];
+}
+
+function connect() {
+  socket = new WebSocket("//" + location.host + "/ws");
+
+  socket.onopen = () => {
+    status.textContent = "Connected to game server.";
+  };
+
+  socket.onmessage = e => {
+    const m = JSON.parse(e.data);
+
+    if (m.type === "error") {
+      errorBox.style.display = "";
+      errorBox.textContent = m.text;
       return;
     }
-    if(m.type==="lobby"){
-      players.innerHTML="";
-      m.players.forEach(p=>{const li=document.createElement("li");li.textContent=p.name;players.appendChild(li);});
-      count.textContent=m.count+" / 50 players";
+
+    if (m.type === "joined") {
+      nameForm.style.display = "none";
+      errorBox.style.display = "none";
+      lobby.style.display = "";
+      roomCode.textContent = m.roomId;
+      myPlayerId = m.player.id;
+      isHost = !!m.isHost;
+
+      status.innerHTML = `You joined as <strong>${m.player.name}</strong>` + (isHost ? ` <span class="badge">HOST</span>` : "");
+
+      if (isHost) {
+        hostLobbyControls.style.display = "";
+        nonHostMsg.style.display = "none";
+      } else {
+        hostLobbyControls.style.display = "none";
+        nonHostMsg.style.display = "";
+      }
+      return;
+    }
+
+    if (m.type === "lobby") {
+      playersList.innerHTML = "";
+      m.players.forEach(p => {
+        const li = document.createElement("li");
+        li.textContent = p.name;
+        if (p.id === myPlayerId) {
+          const you = document.createElement("span");
+          you.style.color = "#38bdf8";
+          you.textContent = " (You)";
+          li.appendChild(you);
+        }
+        playersList.appendChild(li);
+      });
+      countEl.textContent = `${m.count} / 50 players`;
+      return;
+    }
+
+    if (m.type === "roundStarted") {
+      lobby.style.display = "none";
+      resultsEl.style.display = "none";
+      roundEl.style.display = "";
+      qText.textContent = m.question || "Would you rather?";
+      optA.textContent = m.optionA || "Option A";
+      optB.textContent = m.optionB || "Option B";
+      voteStatus.textContent = "Choose your side!";
+      roundEl.querySelectorAll(".option").forEach(b => {
+        b.disabled = false;
+        b.classList.remove("selected");
+      });
+      return;
+    }
+
+    if (m.type === "voteAck") {
+      roundEl.querySelectorAll(".option").forEach(b => {
+        b.disabled = true;
+        if (b.dataset.choice === m.choice) b.classList.add("selected");
+      });
+      voteStatus.textContent = "Vote recorded! Waiting for others...";
+      return;
+    }
+
+    if (m.type === "results") {
+      roundEl.style.display = "none";
+      resultsEl.style.display = "";
+
+      resA.textContent = m.groups.A.length ? m.groups.A.join(", ") : "(none)";
+      resB.textContent = m.groups.B.length ? m.groups.B.join(", ") : "(none)";
+      resElim.textContent = m.eliminated.length ? "💀 Eliminated: " + m.eliminated.join(", ") : "Everyone survives this round!";
+
+      if (m.winner) {
+        resWinner.textContent = "🏆 Winner: " + m.winner + "!";
+        hostNextPanel.style.display = "none";
+        nonHostResultsMsg.style.display = "none";
+      } else {
+        resWinner.textContent = "";
+        if (isHost) {
+          hostNextPanel.style.display = "";
+          nonHostResultsMsg.style.display = "none";
+        } else {
+          hostNextPanel.style.display = "none";
+          nonHostResultsMsg.style.display = "";
+        }
+      }
       return;
     }
   };
-  socket.onclose=()=>{status.textContent="Disconnected, reconnecting...";setTimeout(connect,2000);};
+
+  socket.onclose = () => {
+    status.textContent = "Disconnected. Reconnecting...";
+    setTimeout(connect, 2000);
+  };
 }
-nameForm.addEventListener("submit",e=>{
+
+nameForm.addEventListener("submit", e => {
   e.preventDefault();
-  const name=document.getElementById("name").value.trim();
-  if(!name||!socket||socket.readyState!==WebSocket.OPEN)return;
-  socket.send(JSON.stringify({type:"join",name}));
+  const name = $("name").value.trim();
+  if (!name || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "join", name }));
 });
+
+// Toggle custom question drawers
+$("toggle-custom-btn").addEventListener("click", () => {
+  $("custom-inputs").classList.toggle("open");
+});
+$("toggle-next-custom-btn").addEventListener("click", () => {
+  $("next-custom-inputs").classList.toggle("open");
+});
+
+function launchRound(question) {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "start" }));
+  socket.send(JSON.stringify({ type: "beginRound", question }));
+}
+
+// Host start from lobby
+$("host-start-random-btn").addEventListener("click", () => {
+  const q = getRandomQuestion();
+  launchRound(q);
+});
+
+$("host-start-custom-btn").addEventListener("click", () => {
+  const text = $("custom-text").value.trim() || "Would you rather?";
+  const optionA = $("custom-a").value.trim() || "Option A";
+  const optionB = $("custom-b").value.trim() || "Option B";
+  launchRound({ id: "custom-" + Date.now(), text, optionA, optionB });
+});
+
+// Host start next round from results
+$("next-random-btn").addEventListener("click", () => {
+  const q = getRandomQuestion();
+  launchRound(q);
+});
+
+$("next-start-custom-btn").addEventListener("click", () => {
+  const text = $("next-custom-text").value.trim() || "Would you rather?";
+  const optionA = $("next-custom-a").value.trim() || "Option A";
+  const optionB = $("next-custom-b").value.trim() || "Option B";
+  launchRound({ id: "custom-" + Date.now(), text, optionA, optionB });
+});
+
+// Voting
+roundEl.querySelectorAll(".option").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "vote", choice: btn.dataset.choice }));
+  });
+});
+
 connect();
-</script></body></html>
+</script>
+</body>
+</html>
