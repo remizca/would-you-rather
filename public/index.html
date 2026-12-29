@@ -1,4 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Would You Rather</title>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Would You Rather</title>
 <style>body{font-family:system-ui,sans-serif;margin:2rem;background:#fafafa;color:#222}.status{margin:1rem 0;padding:0.5rem;background:#e0e7ff;border-radius:4px}.messages{list-style:none;margin:0;padding:0;max-height:30vh;overflow:auto}.msg{margin:0.5rem 0;padding:0.5rem;background:#fff;border-radius:4px}input,button{padding:0.5rem;margin:0.2rem 0}</style></head>
 <body><h1>Would You Rather</h1>
 <form id="name-form"><label>Choose a name:<br><input type="text" id="name" required></label><button type="submit">Join</button></form>
@@ -12,7 +14,7 @@ const msgInput=document.getElementById("msg-input");
 const messages=document.getElementById("messages");
 const status=document.getElementById("status");
 let myName = ""; let socket = null;
-function connect(){socket = new WebSocket("ws://" + location.host + "/ws");
+function connect(){socket = new WebSocket("//" + location.host + "/ws");
 socket.onopen = () => {status.textContent = myName ? "Connected as " + myName : "Connected";};
 socket.onmessage = e => {const m = JSON.parse(e.data);const li = document.createElement("li");li.className = "msg";li.textContent = m.from + ": " + m.text;messages.appendChild(li);messages.scrollTop = messages.scrollHeight;};
 socket.onclose = () => {status.textContent = "Disconnected, reconnecting...";setTimeout(connect, 2000);};
