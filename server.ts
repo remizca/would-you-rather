@@ -84,7 +84,7 @@ const server = Bun.serve<ServerData>({
             ws.data.roomId = r.id;
             ws.data.playerId = p.id;
             sockets.set(p.id, ws);
-            ws.send(JSON.stringify({ type: "joined", roomId: r.id, player: p, isHost: p.id === r.hostPlayerId }));
+            ws.send(JSON.stringify({ type: "joined", roomId: r.id, player: p, isHost: p.id === r.hostPlayerId, phase: r.phase, question: r.question, results: r.lastResults }));
             broadcastLobby(r);
             return;
           }
@@ -104,7 +104,7 @@ const server = Bun.serve<ServerData>({
         ws.data.roomId = room.id;
         ws.data.playerId = result.player.id;
         sockets.set(result.player.id, ws);
-        ws.send(JSON.stringify({ type: "joined", roomId: room.id, player: result.player, isHost: result.player.id === room.hostPlayerId }));
+        ws.send(JSON.stringify({ type: "joined", roomId: room.id, player: result.player, isHost: result.player.id === room.hostPlayerId, phase: room.phase, question: room.question, results: room.lastResults }));
         broadcastLobby(room);
         return;
       }
@@ -170,15 +170,13 @@ const server = Bun.serve<ServerData>({
           ws.send(JSON.stringify({ type: "error", text: ok.reason }));
           return;
         }
-        // Mark all players as connected again (they may still be in the lobby)
-        for (const [pid, p] of room.players) {
-          if (p.connected) {
-            const sock = sockets.get(pid);
-            if (sock) sock.data.roomId = room.id;
+        const msg = JSON.stringify({ type: "restarted", roomId: room.id });
+        for (const [, sock] of sockets) {
+          if (sock.data?.roomId === room.id) {
+            try { sock.send(msg); } catch {}
           }
         }
         broadcastLobby(room);
-        ws.send(JSON.stringify({ type: "restarted" }));
         return;
       }
 

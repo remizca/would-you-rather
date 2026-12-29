@@ -120,7 +120,10 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
         <input type="text" id="next-custom-b" placeholder="Option B">
         <button id="next-start-custom-btn" style="margin-top:0.4rem;">Start Custom Round</button>
       </div>
-      <button id="restart-game-btn" style="margin-top:0.8rem; background:#dc2626;">Restart Game (New Players)</button>
+    </div>
+
+    <div id="host-restart-panel" class="host-panel" style="display:none">
+      <button id="restart-game-btn" style="background:#dc2626;">Restart Game (New Players)</button>
     </div>
 
     <div id="non-host-results-msg" style="display:none; text-align:center; color:#94a3b8; font-size:0.9rem;">
@@ -188,23 +191,53 @@ function connect() {
     if (m.type === "joined") {
       nameForm.style.display = "none";
       errorBox.style.display = "none";
-      lobby.style.display = "";
-      roomCode.textContent = m.roomId;
       myPlayerId = m.player.id;
       if (m.player.token) {
         localStorage.setItem("wyrm_name", m.player.name);
         localStorage.setItem("wyrm_token", m.player.token);
       }
       isHost = !!m.isHost;
-
       status.innerHTML = `You joined as <strong>${m.player.name}</strong>` + (isHost ? ` <span class="badge">HOST</span>` : "");
+      roomCode.textContent = m.roomId;
 
-      if (isHost) {
-        hostLobbyControls.style.display = "";
-        nonHostMsg.style.display = "none";
+      if (m.phase === "voting") {
+        lobby.style.display = "none";
+        resultsEl.style.display = "none";
+        roundEl.style.display = "";
+        qText.textContent = m.question ? m.question.text : "Would you rather?";
+        if (m.question) {
+          optA.textContent = m.question.optionA;
+          optB.textContent = m.question.optionB;
+        }
+        roundEl.querySelectorAll(".option").forEach(b => { b.disabled = false; b.classList.remove("selected"); });
+        voteStatus.textContent = "";
+      } else if (m.phase === "results" || m.phase === "ended") {
+        lobby.style.display = "none";
+        roundEl.style.display = "none";
+        resultsEl.style.display = "";
+        if (m.results) {
+          resA.textContent = m.results.groups.A.length ? m.results.groups.A.join(", ") : "(none)";
+          resB.textContent = m.results.groups.B.length ? m.results.groups.B.join(", ") : "(none)";
+          resElim.textContent = m.results.eliminated.length ? "💀 Eliminated: " + m.results.eliminated.join(", ") : "Everyone survives this round!";
+          resWinner.textContent = m.results.winner ? "👑 Winner: " + m.results.winner : "";
+        }
+        if (isHost) {
+          hostNextPanel.style.display = "";
+          nonHostResultsMsg.style.display = "none";
+        } else {
+          hostNextPanel.style.display = "none";
+          nonHostResultsMsg.style.display = "";
+        }
+        $("host-restart-panel").style.display = isHost ? "" : "none";
       } else {
-        hostLobbyControls.style.display = "none";
-        nonHostMsg.style.display = "";
+        lobby.style.display = "";
+        if (isHost) {
+          hostLobbyControls.style.display = "";
+          nonHostMsg.style.display = "none";
+        } else {
+          hostLobbyControls.style.display = "none";
+          nonHostMsg.style.display = "";
+        }
       }
       return;
     }
@@ -250,6 +283,23 @@ function connect() {
       return;
     }
 
+    if (m.type === "restarted") {
+      lobby.style.display = "";
+      roundEl.style.display = "none";
+      resultsEl.style.display = "none";
+      nameForm.style.display = "none";
+      errorBox.style.display = "none";
+      $("host-restart-panel").style.display = "none";
+      if (isHost) {
+        hostLobbyControls.style.display = "";
+        nonHostMsg.style.display = "none";
+      } else {
+        hostLobbyControls.style.display = "none";
+        nonHostMsg.style.display = "";
+      }
+      return;
+    }
+
     if (m.type === "results") {
       roundEl.style.display = "none";
       resultsEl.style.display = "";
@@ -258,20 +308,17 @@ function connect() {
       resB.textContent = m.groups.B.length ? m.groups.B.join(", ") : "(none)";
       resElim.textContent = m.eliminated.length ? "💀 Eliminated: " + m.eliminated.join(", ") : "Everyone survives this round!";
 
+      const restartPanel = $("host-restart-panel");
       if (m.winner) {
         resWinner.textContent = "🏆 Winner: " + m.winner + "!";
         hostNextPanel.style.display = "none";
         nonHostResultsMsg.style.display = "none";
       } else {
         resWinner.textContent = "";
-        if (isHost) {
-          hostNextPanel.style.display = "";
-          nonHostResultsMsg.style.display = "none";
-        } else {
-          hostNextPanel.style.display = "none";
-          nonHostResultsMsg.style.display = "";
-        }
+        hostNextPanel.style.display = isHost ? "" : "none";
+        nonHostResultsMsg.style.display = isHost ? "none" : "";
       }
+      restartPanel.style.display = isHost ? "" : "none";
       return;
     }
   };

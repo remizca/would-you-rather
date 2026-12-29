@@ -142,7 +142,6 @@ export function findPlayerByToken(rooms: Map<string, Room>, token: string): { ro
 }
 
 export function resetGame(room: Room): { ok: true } | { ok: false; reason: string } {
-  if (room.phase !== "ended" && room.phase !== "results") return { ok: false, reason: "Cannot reset while game is in progress." };
   room.phase = "waiting";
   room.game = null;
   room.question = null;
