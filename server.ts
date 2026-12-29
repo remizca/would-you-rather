@@ -90,7 +90,7 @@ const server = Bun.serve<ServerData>({
           }
         }
         const wanted = typeof parsed.roomId === "string" ? parsed.roomId.trim().toUpperCase() : "";
-        let room: Room | undefined = wanted ? rooms.get(wanted) : (rooms.values().next().value as Room | undefined);
+        let room: Room | undefined = wanted ? rooms.get(wanted) : [...rooms.values()].find((r) => r.phase === "waiting" && r.players.size < 50);
         if (wanted && !room) { ws.send(JSON.stringify({ type: "error", text: "Room code not found. Check the code and try again." })); return; }
         if (!room) {
           room = createRoom();
@@ -183,7 +183,12 @@ const server = Bun.serve<ServerData>({
       if (parsed.type === "vote") {
         let room = getRoom(ws.data.roomId);
         if (!room) return;
-        if (ws.data.playerId === null) return; const ok = vote(room, ws.data.playerId, parsed.choice as Choice);
+        if (ws.data.playerId === null) return;
+        const ok = vote(room, ws.data.playerId, parsed.choice as Choice);
+        if (!ok) {
+          ws.send(JSON.stringify({ type: "error", text: "You cannot vote in this round." }));
+          return;
+        }
         ws.send(JSON.stringify({ type: "voteAck", choice: parsed.choice }));
         if (allAliveVoted(room)) {
           const results = closeRound(room);

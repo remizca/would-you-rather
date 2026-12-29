@@ -93,6 +93,7 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
     <button class="option" data-choice="A"><span id="opt-a"></span></button>
     <button class="option" data-choice="B"><span id="opt-b"></span></button>
     <p id="vote-status" style="text-align:center; color:#94a3b8; margin-top:1rem;"></p>
+    <p id="host-spectate-msg" style="display:none; text-align:center; color:#f59e0b; font-size:0.95rem; margin-top:0.5rem;">👑 You are the host. Players are voting...</p>
   </div>
 
   <!-- RESULTS SCREEN -->
@@ -209,8 +210,9 @@ function connect() {
           optA.textContent = m.question.optionA;
           optB.textContent = m.question.optionB;
         }
-        roundEl.querySelectorAll(".option").forEach(b => { b.disabled = false; b.classList.remove("selected"); });
-        voteStatus.textContent = "";
+        roundEl.querySelectorAll(".option").forEach(b => { b.style.display = isHost ? "none" : ""; b.disabled = false; b.classList.remove("selected"); });
+        $("host-spectate-msg").style.display = isHost ? "" : "none";
+        voteStatus.textContent = isHost ? "" : voteStatus.textContent;
       } else if (m.phase === "results" || m.phase === "ended") {
         lobby.style.display = "none";
         roundEl.style.display = "none";
@@ -266,11 +268,13 @@ function connect() {
       qText.textContent = m.question || "Would you rather?";
       optA.textContent = m.optionA || "Option A";
       optB.textContent = m.optionB || "Option B";
-      voteStatus.textContent = "Choose your side!";
+      voteStatus.textContent = isHost ? "" : "Choose your side!";
       roundEl.querySelectorAll(".option").forEach(b => {
+        b.style.display = isHost ? "none" : "";
         b.disabled = false;
         b.classList.remove("selected");
       });
+      $("host-spectate-msg").style.display = isHost ? "" : "none";
       return;
     }
 
