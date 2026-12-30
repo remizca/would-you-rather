@@ -153,7 +153,14 @@ export function resetGame(room: Room): { ok: true } | { ok: false; reason: strin
 
 export function startGame(room: Room): { ok: true } | { ok: false; reason: string } {
   if (room.phase === "voting") return { ok: false, reason: "Round already running." };
-  if (room.phase === "ended") return { ok: false, reason: "Game already finished." };
+  if (room.phase === "ended") {
+    if (room.game) {
+      room.game.winner = null;
+      room.game.votes.clear();
+    }
+    room.roundEndsAt = null;
+    room.phase = "waiting";
+  }
   if (!room.game) {
     const active = [...room.players.values()].filter(p => p.id !== room.hostPlayerId).map((p) => ({ id: p.id, name: p.name }));
     room.game = createGame(active);

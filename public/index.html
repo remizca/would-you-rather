@@ -315,7 +315,7 @@ function connect() {
       const restartPanel = $("host-restart-panel");
       if (m.winner) {
         resWinner.textContent = "🏆 Winner: " + m.winner + "!";
-        hostNextPanel.style.display = "none";
+        hostNextPanel.style.display = isHost ? "" : "none";
         nonHostResultsMsg.style.display = "none";
       } else {
         resWinner.textContent = "";
