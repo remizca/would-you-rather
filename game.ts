@@ -104,8 +104,13 @@ export function resolveRound(state: GameState, random: () => number = Math.rando
   state.eliminated = state.eliminated.concat(eliminated);
 
   const survivors = alivePlayers(state);
-  if (survivors.length === 2) {
+  if (survivors.length === 2 && eliminated.length === 0) {
     state.winner = coinFlip(survivors, random);
+    // Eliminate the non-winning player
+    const winnerId = state.winner!.id;
+    survivors.forEach((p) => {
+      if (p.id !== winnerId) eliminated.push(p.id);
+    });
   } else if (survivors.length === 1) {
     state.winner = survivors[0]!;
   }
@@ -118,10 +123,6 @@ export function checkWinner(state: GameState, random: () => number = Math.random
   const alive = alivePlayers(state);
   if (alive.length === 1) {
     state.winner = alive[0]!;
-    return state.winner;
-  }
-  if (alive.length === 2) {
-    state.winner = coinFlip(alive, random);
     return state.winner;
   }
   return null;

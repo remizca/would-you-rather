@@ -152,6 +152,22 @@ function testWinnerWhenOneLeft() {
   console.log("PASS: testWinnerWhenOneLeft");
 }
 
+function testEliminationDownToTwoDoesNotSetWinner() {
+  const g = createGame([
+    { id: "p1", name: "Alice" },
+    { id: "p2", name: "Bob" },
+    { id: "p3", name: "Charlie" }
+  ]);
+  g.votes.set("p1", "A");
+  g.votes.set("p2", "B");
+  g.votes.set("p3", "B");
+  const outcome = resolveRound(g, () => 0.5);
+  assert(outcome.eliminated.includes("p1"), "Should eliminate Alice");
+  assert(outcome.winner === null, "Should NOT have a winner yet, winner is " + (outcome.winner ? outcome.winner.name : "null"));
+  console.log("PASS: testEliminationDownToTwoDoesNotSetWinner");
+}
+testEliminationDownToTwoDoesNotSetWinner();
+
 testCreateGame();
 testCastVote();
 testNoVotesStalled();

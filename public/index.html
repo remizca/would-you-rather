@@ -33,6 +33,26 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
 .result-group strong { color: #38bdf8; }
 .eliminated { color: #ef4444; font-weight: bold; }
 .winner { color: #10b981; font-size: 1.25rem; font-weight: bold; text-align: center; margin: 1rem 0; }
+
+.coin-flip { 
+  width: 80px; 
+  height: 80px; 
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8); 
+  border-radius: 12px; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  margin: 0 auto 1rem; 
+  color: white; 
+  font-weight: bold; 
+  font-size: 1.2rem; 
+  animation: flip 0.8s ease-in-out forwards;
+}
+@keyframes flip {
+  0% { transform: rotateY(0deg); }
+  50% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
 </style>
 </head>
 <body>
@@ -116,7 +136,8 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
         <strong>Option B:</strong> <span id="res-b"></span>
       </div>
       <p id="res-elim" class="eliminated" style="margin:0.5rem 0 0;"></p>
-      <p id="res-winner" class="winner"></p>
+      <div class="coin-flip">🪙</div>
+<p id="res-winner" class="winner"></p>
     </div>
 
     <!-- Host Next Round Panel -->
@@ -328,7 +349,15 @@ function connect() {
 
       resA.textContent = m.groups.A.length ? m.groups.A.join(", ") : "(none)";
       resB.textContent = m.groups.B.length ? m.groups.B.join(", ") : "(none)";
-      resElim.textContent = m.eliminated.length ? "💀 Eliminated: " + m.eliminated.join(", ") : "Everyone survives this round!";
+      resElim.textContent = m.eliminated.length ? "💀 Eliminated: " + m.eliminated.join(", ") : "Everyone survives this round!";;
+
+// Restart coin flip animation
+const coinFlip = $(".coin-flip");
+if (coinFlip) {
+  coinFlip.style.animation = "none";
+  coinFlip.offsetWidth; // trigger reflow
+  coinFlip.style.animation = "flip 0.8s ease-in-out forwards";
+}
 
       const restartPanel = $("host-restart-panel");
       if (m.winner) {
