@@ -38,16 +38,21 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
 <body>
 <div class="card">
   <h1>Would You Rather</h1>
+  <button id="quit-btn" class="btn-secondary" style="display:none; margin-bottom:0.5rem;">Quit to Main Menu</button>
 
-  <form id="name-form">
-    <label>Your Name:<br>
-      <input type="text" id="name" required autocomplete="off" placeholder="e.g. Juan" maxlength="40">
-    </label>
-    <label style="display:block; margin-top:0.5rem;">Room Code <span style="color:#94a3b8; font-size:0.85rem;">(optional, first player creates room):</span><br>
-      <input type="text" id="room-id" autocomplete="off" placeholder="e.g. ABC123" maxlength="6" style="text-transform:uppercase;">
-    </label>
-    <button type="submit" id="join-btn">Join Game</button>
-  </form>
+  <div id="landing">
+    <button id="host-btn">Host a Game</button>
+    <button id="join-toggle-btn" class="btn-secondary" style="margin-top:0.4rem;">Join a Lobby</button>
+    <form id="name-form" style="display:none">
+      <label>Your Name:<br>
+        <input type="text" id="name" required autocomplete="off" placeholder="e.g. Juan" maxlength="40">
+      </label>
+      <label id="room-field" style="display:block; margin-top:0.5rem;">Room Code <span style="color:#94a3b8; font-size:0.85rem;">(optional):</span><br>
+        <input type="text" id="room-id" autocomplete="off" placeholder="e.g. ABC123" maxlength="6" style="text-transform:uppercase;">
+      </label>
+      <button type="submit" id="join-btn">Join Game</button>
+    </form>
+  </div>
 
   <div class="status" id="status">Connecting...</div>
   <div class="error" id="error" style="display:none"></div>
@@ -60,6 +65,10 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
     </div>
 
     <ul id="players"></ul>
+    <div id="rename-box" style="display:flex; gap:0.4rem; align-items:center; margin-bottom:0.5rem;">
+      <input type="text" id="rename-input" maxlength="40" placeholder="New name" autocomplete="off" style="margin:0;">
+      <button id="rename-btn" class="btn-secondary" style="margin:0; white-space:nowrap; width:auto;">Change Name</button>
+    </div>
 
     <!-- Host Control Panel in Lobby -->
     <div id="host-lobby-controls" class="host-panel" style="display:none">
@@ -157,14 +166,6 @@ fetch("/questions.json")
     ];
   });
 
-// Persist player identity across refreshes
-const storedName = localStorage.getItem("wyrm_name");
-const storedToken = localStorage.getItem("wyrm_token");
-if (storedName) {
-  $("name").value = storedName;
-  $("room-id").value = storedToken || "";
-}
-
 function getRandomQuestion() {
   if (!questionBank.length) {
     return { id: "q1", text: "Would you rather?", optionA: "Option A", optionB: "Option B" };
@@ -177,7 +178,7 @@ function connect() {
   socket = new WebSocket("//" + location.host + "/ws");
 
   socket.onopen = () => {
-    status.textContent = "Connected to game server."; tryRejoin();
+    status.textContent = "Connected.";
   };
 
   socket.onmessage = e => {
@@ -193,13 +194,10 @@ function connect() {
       nameForm.style.display = "none";
       errorBox.style.display = "none";
       myPlayerId = m.player.id;
-      if (m.player.token) {
-        localStorage.setItem("wyrm_name", m.player.name);
-        localStorage.setItem("wyrm_token", m.player.token);
-      }
       isHost = !!m.isHost;
       status.innerHTML = `You joined as <strong>${m.player.name}</strong>` + (isHost ? ` <span class="badge">HOST</span>` : "");
       roomCode.textContent = m.roomId;
+      showGameScreen();
 
       if (m.phase === "voting") {
         lobby.style.display = "none";
@@ -265,6 +263,7 @@ function connect() {
       lobby.style.display = "none";
       resultsEl.style.display = "none";
       roundEl.style.display = "";
+      showGameScreen();
       qText.textContent = m.question || "Would you rather?";
       optA.textContent = m.optionA || "Option A";
       optB.textContent = m.optionB || "Option B";
@@ -289,6 +288,7 @@ function connect() {
 
     if (m.type === "restarted") {
       lobby.style.display = "";
+      showGameScreen();
       roundEl.style.display = "none";
       resultsEl.style.display = "none";
       nameForm.style.display = "none";
@@ -301,6 +301,24 @@ function connect() {
         hostLobbyControls.style.display = "none";
         nonHostMsg.style.display = "";
       }
+      return;
+    }
+
+    if (m.type === "renamed") {
+      status.innerHTML = `You are now <strong>${m.name}</strong>` + (isHost ? ` <span class="badge">HOST</span>` : "");
+      errorBox.style.display = "none";
+      $("rename-input").value = "";
+      return;
+    }
+
+    if (m.type === "left") {
+      resetToLanding();
+      return;
+    }
+
+    if (m.type === "roomEnded") {
+      resetToLanding();
+      status.textContent = "The host ended the game.";
       return;
     }
 
@@ -333,20 +351,28 @@ function connect() {
   };
 }
 
-function tryRejoin() {
-  const storedName = localStorage.getItem("wyrm_name");
-  const storedToken = localStorage.getItem("wyrm_token");
-  if (!storedName || !storedToken) return;
-  if (!socket || socket.readyState !== WebSocket.OPEN) return;
-  socket.send(JSON.stringify({ type: "join", name: storedName, roomId: "", token: storedToken }));
-}
+let landingMode = null;
+$("host-btn").addEventListener("click", () => {
+  landingMode = "host";
+  nameForm.style.display = "";
+  $("room-field").style.display = "none";
+  $("join-btn").textContent = "Create Room";
+  $("name").focus();
+});
+$("join-toggle-btn").addEventListener("click", () => {
+  landingMode = "join";
+  nameForm.style.display = "";
+  $("room-field").style.display = "";
+  $("join-btn").textContent = "Join Game";
+  $("name").focus();
+});
 
 nameForm.addEventListener("submit", e => {
   e.preventDefault();
   const name = $("name").value.trim();
-  if (!name || !socket || socket.readyState !== WebSocket.OPEN) return;
-  const roomId = $("room-id").value.trim();
-  socket.send(JSON.stringify({ type: "join", name, roomId }));
+  if (!name || !socket || socket.readyState !== WebSocket.OPEN || !landingMode) return;
+  const roomId = landingMode === "host" ? "" : $("room-id").value.trim();
+  socket.send(JSON.stringify({ type: "join", name, roomId, create: landingMode === "host" }));
 });
 
 // Toggle custom question drawers
@@ -361,6 +387,30 @@ function launchRound(question) {
   if (!socket || socket.readyState !== WebSocket.OPEN) return;
   socket.send(JSON.stringify({ type: "start" }));
   socket.send(JSON.stringify({ type: "beginRound", question }));
+}
+
+function resetToLanding() {
+  isHost = false;
+  myPlayerId = null;
+  landingMode = null;
+  lobby.style.display = "none";
+  roundEl.style.display = "none";
+  resultsEl.style.display = "none";
+  $("host-restart-panel").style.display = "none";
+  hostNextPanel.style.display = "none";
+  nonHostResultsMsg.style.display = "none";
+  $("quit-btn").style.display = "none";
+  $("landing").style.display = "";
+  nameForm.style.display = "none";
+  $("name-form").reset();
+  $("rename-input").value = "";
+  errorBox.style.display = "none";
+  status.textContent = "Connected.";
+}
+
+function showGameScreen() {
+  $("landing").style.display = "none";
+  $("quit-btn").style.display = "";
 }
 
 // Host start from lobby
@@ -400,6 +450,17 @@ roundEl.querySelectorAll(".option").forEach(btn => {
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
     socket.send(JSON.stringify({ type: "vote", choice: btn.dataset.choice }));
   });
+});
+
+$("quit-btn").addEventListener("click", () => {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "leave" }));
+});
+
+$("rename-btn").addEventListener("click", () => {
+  const name = $("rename-input").value.trim();
+  if (!name || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "rename", name }));
 });
 
 connect();

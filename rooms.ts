@@ -236,6 +236,40 @@ export function markStaleRooms(rooms: Map<string, Room>, maxAgeMs: number): stri
   return removed;
 }
 
+export function renamePlayer(room: Room, playerId: string, name: string): { ok: true; name: string } | { ok: false; reason: string } {
+  const p = room.players.get(playerId);
+  if (!p) return { ok: false, reason: "Player not found." };
+  const clean = normalizeName(name);
+  if (!clean) return { ok: false, reason: "Name is required." };
+  const key = clean.toLowerCase();
+  const existing = room.nameToId.get(key);
+  if (existing && existing !== playerId) {
+    return { ok: false, reason: "That name is already taken. Pick another." };
+  }
+  room.nameToId.delete(p.name.toLowerCase());
+  p.name = clean;
+  room.nameToId.set(key, playerId);
+  if (room.game) {
+    const gp = room.game.players.find((x) => x.id === playerId);
+    if (gp) gp.name = clean;
+  }
+  room.lastActive = Date.now();
+  return { ok: true, name: clean };
+}
+
+export function quitRoom(room: Room, playerId: string): { roomEnded: boolean } {
+  const isHost = room.hostPlayerId === playerId;
+  leaveRoom(room, playerId);
+  if (isHost) {
+    room.phase = "ended";
+    room.game = null;
+    room.question = null;
+    room.roundEndsAt = null;
+    return { roomEnded: true };
+  }
+  return { roomEnded: false };
+}
+
 
 
 

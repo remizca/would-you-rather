@@ -14,6 +14,10 @@ Draft, December 29, 2026. Spec and build instructions.
 - Proposed: after 3 such rounds in a row, the server randomly eliminates half (rounded down).
 - With 2 players left, a server-side coin flip picks the winner.
 - Custom questions play first, in order. Random ones follow, with no repeats in a game.
+- The landing page offers two choices: Host a game or Join a lobby.
+- A player enters a name each time; the browser does not remember identity or restore a previous host session.
+- A Quit button returns to the main menu from any screen: lobby, round or results.
+- Each player can change their name from the lobby.
 
 ## Stack
 
@@ -40,6 +44,10 @@ Draft, December 29, 2026. Spec and build instructions.
 - **Rejoin:** each player keeps a secret token in the browser. The host has a separate one.
 - **Reconnect:** the client retries on its own and receives the current room state.
 - **Safety:** the server validates every vote, and names are displayed as plain text to block script injection.
+- **Landing:** two buttons, Host and Join. The host button creates a room and shows its code. Join asks for a name and an optional room code.
+- **Identity:** no persisted name or token. Each visit starts fresh, so a player is never auto-hosted by browser data.
+- **Rename:** a player can change their name from the lobby; the server re-checks uniqueness and the 50 cap.
+- **Quit:** leaves the room, frees the name and returns to the landing page. Quitting as host ends the game for the room.
 
 ## Files
 

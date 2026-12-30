@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import { createRoom, joinRoom, leaveRoom, beginRound, closeRound, vote, allAliveVoted, setConnected, findPlayerByToken, resetGame, type Choice } from "./rooms";
+import { createRoom, joinRoom, leaveRoom, beginRound, closeRound, vote, allAliveVoted, setConnected, findPlayerByToken, resetGame, renamePlayer, quitRoom, startGame, type Choice } from "./rooms";
 import { type Room } from "./rooms";
 import { createGame, alivePlayers, type GameState } from "./game";
 
@@ -89,9 +89,10 @@ const server = Bun.serve<ServerData>({
             return;
           }
         }
+        const create = parsed.create === true;
         const wanted = typeof parsed.roomId === "string" ? parsed.roomId.trim().toUpperCase() : "";
-        let room: Room | undefined = wanted ? rooms.get(wanted) : [...rooms.values()].find((r) => r.phase === "waiting" && r.players.size < 50);
-        if (wanted && !room) { ws.send(JSON.stringify({ type: "error", text: "Room code not found. Check the code and try again." })); return; }
+        let room: Room | undefined = create ? undefined : wanted ? rooms.get(wanted) : [...rooms.values()].find((r) => r.phase === "waiting" && r.players.size < 50);
+        if (wanted && !create && !room) { ws.send(JSON.stringify({ type: "error", text: "Room code not found. Check the code and try again." })); return; }
         if (!room) {
           room = createRoom();
           rooms.set(room.id, room);
@@ -180,6 +181,43 @@ const server = Bun.serve<ServerData>({
         return;
       }
 
+      if (parsed.type === "rename") {
+        let room = getRoom(ws.data.roomId);
+        if (!room || !ws.data.playerId) return;
+        const r = renamePlayer(room, ws.data.playerId, typeof parsed.name === "string" ? parsed.name : "");
+        if (!r.ok) {
+          ws.send(JSON.stringify({ type: "error", text: r.reason }));
+          return;
+        }
+        ws.send(JSON.stringify({ type: "renamed", name: r.name }));
+        broadcastLobby(room);
+        return;
+      }
+
+      if (parsed.type === "leave") {
+        let room = getRoom(ws.data.roomId);
+        if (!room || !ws.data.playerId) return;
+        const pid = ws.data.playerId;
+        const res = quitRoom(room, pid);
+        sockets.delete(pid);
+        ws.data.roomId = null;
+        ws.data.playerId = null;
+        ws.send(JSON.stringify({ type: "left" }));
+        if (res.roomEnded) {
+          for (const [, sock] of sockets) {
+            if (sock.data?.roomId === room.id) {
+              sock.data.roomId = null;
+              sock.data.playerId = null;
+              try { sock.send(JSON.stringify({ type: "roomEnded" })); } catch {}
+            }
+          }
+          rooms.delete(room.id);
+        } else {
+          broadcastLobby(room);
+        }
+        return;
+      }
+
       if (parsed.type === "vote") {
         let room = getRoom(ws.data.roomId);
         if (!room) return;
@@ -209,16 +247,6 @@ const server = Bun.serve<ServerData>({
     },
   },
 });
-
-function startGame(room: Room): { ok: true } | { ok: false; reason: string } {
-  if (room.phase === "voting") return { ok: false, reason: "Round already running." };
-  if (room.phase === "ended") return { ok: false, reason: "Game already finished." };
-  if (!room.game) {
-    const active = [...room.players.values()].filter(p => p.id !== room.hostPlayerId).map((p) => ({ id: p.id, name: p.name }));
-    room.game = createGame(active);
-  }
-  return { ok: true };
-}
 
 
 
