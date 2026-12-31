@@ -34,13 +34,13 @@ li { padding: 0.4rem 0.6rem; margin-bottom: 0.25rem; background: #0f172a; border
 .eliminated { color: #ef4444; font-weight: bold; }
 .winner { color: #10b981; font-size: 1.25rem; font-weight: bold; text-align: center; margin: 1rem 0; }
 
-.coin-flip { 
-  width: 80px; 
-  height: 80px; 
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8); 
-  border-radius: 12px; 
-  display: flex; 
-  align-items: center; 
+.coin-flip {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 12px;
+  display: none;
+  align-items: center;
   justify-content: center; 
   margin: 0 auto 1rem; 
   color: white; 
@@ -176,6 +176,7 @@ let socket = null;
 let isHost = false;
 let myPlayerId = null;
 let questionBank = [];
+let usedQuestions = new Set();
 
 // Load question bank from server
 fetch("/questions.json")
@@ -191,8 +192,15 @@ function getRandomQuestion() {
   if (!questionBank.length) {
     return { id: "q1", text: "Would you rather?", optionA: "Option A", optionB: "Option B" };
   }
-  const idx = Math.floor(Math.random() * questionBank.length);
-  return questionBank[idx];
+  // Filter out already-used questions
+  const available = questionBank.filter(q => !usedQuestions.has(q.id));
+  // If all questions have been used, reset the tracking
+  const pool = available.length > 0 ? available : questionBank;
+  usedQuestions.clear();
+  const idx = Math.floor(Math.random() * pool.length);
+  const selected = pool[idx];
+  usedQuestions.add(selected.id);
+  return selected;
 }
 
 function connect() {
@@ -250,6 +258,8 @@ function connect() {
           nonHostResultsMsg.style.display = "";
         }
         $("host-restart-panel").style.display = isHost ? "" : "none";
+        const joinedCoin = $(".coin-flip");
+        if (joinedCoin) joinedCoin.style.display = m.results && m.results.winner ? "flex" : "none";
       } else {
         lobby.style.display = "";
         if (isHost) {
@@ -349,11 +359,12 @@ function connect() {
 
       resA.textContent = m.groups.A.length ? m.groups.A.join(", ") : "(none)";
       resB.textContent = m.groups.B.length ? m.groups.B.join(", ") : "(none)";
-      resElim.textContent = m.eliminated.length ? "💀 Eliminated: " + m.eliminated.join(", ") : "Everyone survives this round!";;
+      resElim.textContent = m.eliminated.length ? "💀 Eliminated: " + m.eliminated.join(", ") : "Everyone survives this round!";
 
 // Restart coin flip animation
 const coinFlip = $(".coin-flip");
 if (coinFlip) {
+  coinFlip.style.display = m.winner ? "flex" : "none";
   coinFlip.style.animation = "none";
   coinFlip.offsetWidth; // trigger reflow
   coinFlip.style.animation = "flip 0.8s ease-in-out forwards";
@@ -496,4 +507,5 @@ connect();
 </script>
 </body>
 </html>
+
 

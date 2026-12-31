@@ -51,12 +51,12 @@ const server = Bun.serve<ServerData>({
     if (url.pathname === "/questions.json") {
       const qf = Bun.file("public/questions.json");
       if (!qf.size) return new Response("Not found", { status: 404 });
-      return new Response(qf, { headers: { "content-type": "application/json" } });
+      return new Response(qf, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const file = Bun.file("public/index.html");
       if (!file.size) return new Response("Not found", { status: 404 });
-      return new Response(file);
+      return new Response(file, { headers: { "cache-control": "no-store" } });
     }
     return new Response("Not found", { status: 404 });
   },
